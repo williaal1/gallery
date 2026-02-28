@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --black: #0a0a0a;
+  --white: #fafafa;
+  --gray: #888;
+  --light: #e0e0e0;
+  --pink: #ff69b4;
+  --font: 'IBM Plex Mono', monospace;
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: var(--font);
+  background: var(--white);
+  color: var(--black);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+/* --- Header --- */
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 32px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--black);
+}
+
+header h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+header a {
+  font-size: 0.6875rem;
+  color: var(--gray);
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+header a:hover { color: var(--black); }
+
+/* --- Compose --- */
+.compose {
+  margin-bottom: 32px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--light);
+}
+
+.compose textarea {
+  width: 100%;
+  font-family: var(--font);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  padding: 16px;
+  border: 2px solid var(--black);
+  background: transparent;
+  color: var(--black);
+  resize: vertical;
+  min-height: 96px;
+  outline: none;
+}
+
+.compose textarea:focus {
+  border-color: var(--pink);
+}
+
+.compose-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  gap: 16px;
+}
+
+.char-count {
+  font-size: 0.6875rem;
+  color: var(--gray);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.char-count.warn { color: var(--pink); }
+
+.compose-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.email-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.email-row label {
+  font-size: 0.6875rem;
+  color: var(--gray);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.email-row input[type="checkbox"] {
+  accent-color: var(--pink);
+}
+
+.email-row input[type="email"] {
+  font-family: var(--font);
+  font-size: 0.75rem;
+  padding: 6px 8px;
+  border: 1px solid var(--light);
+  background: transparent;
+  flex: 1;
+  outline: none;
+}
+
+.email-row input[type="email"]:focus {
+  border-color: var(--black);
+}
+
+button, .btn {
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 8px 16px;
+  border: 2px solid var(--black);
+  background: var(--black);
+  color: var(--white);
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  background: var(--white);
+  color: var(--black);
+}
+
+button:disabled {
+  border-color: var(--light);
+  background: var(--light);
+  color: var(--gray);
+  cursor: not-allowed;
+}
+
+button.secondary {
+  background: var(--white);
+  color: var(--black);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--black);
+  color: var(--white);
+}
+
+/* --- Timeline --- */
+.timeline {
+  margin-bottom: 32px;
+}
+
+.post {
+  position: relative;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--light);
+}
+
+.post:first-child {
+  border-top: 1px solid var(--light);
+}
+
+.post-text {
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  word-break: break-word;
+  padding-right: 40px;
+  margin-bottom: 8px;
+}
+
+.post-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.6875rem;
+  color: var(--gray);
+  letter-spacing: 0.02em;
+}
+
+.post-meta a {
+  color: var(--black);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.post-meta a:hover { text-decoration: underline; }
+
+.post-meta .display-name {
+  color: var(--gray);
+  font-weight: 400;
+}
+
+.post-meta .timestamp {
+  margin-left: auto;
+}
+
+.like-count {
+  font-size: 0.6875rem;
+  color: var(--pink);
+  margin-left: 8px;
+}
+
+.heart-btn {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  background: none;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  color: var(--light);
+  padding: 0;
+  line-height: 1;
+  transition: color 0.15s, transform 0.15s;
+}
+
+.heart-btn:hover {
+  color: var(--pink);
+  transform: scale(1.2);
+  background: none;
+}
+
+.heart-btn.liked {
+  color: var(--pink);
+}
+
+/* --- Time Jump --- */
+.time-jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--light);
+  margin-bottom: 32px;
+}
+
+.time-jump label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gray);
+  white-space: nowrap;
+}
+
+.time-jump input[type="datetime-local"] {
+  font-family: var(--font);
+  font-size: 0.75rem;
+  padding: 6px 8px;
+  border: 1px solid var(--light);
+  background: transparent;
+  outline: none;
+  flex: 1;
+}
+
+.time-jump input[type="datetime-local"]:focus {
+  border-color: var(--black);
+}
+
+/* --- Profile --- */
+.profile-edit {
+  padding-top: 16px;
+  border-top: 2px solid var(--black);
+}
+
+.profile-edit h2 {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gray);
+  margin-bottom: 16px;
+}
+
+.profile-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.profile-fields .field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-fields label {
+  font-size: 0.625rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gray);
+}
+
+.profile-fields input {
+  font-family: var(--font);
+  font-size: 0.8125rem;
+  padding: 8px 0;
+  border: none;
+  border-bottom: 1px solid var(--light);
+  background: transparent;
+  outline: none;
+}
+
+.profile-fields input:focus {
+  border-bottom-color: var(--black);
+}
+
+.empty {
+  padding: 64px 0;
+  text-align: center;
+  color: var(--light);
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Gallery</h1>
+    <a href="#" id="profile-link">@handle</a>
+  </header>
+
+  <!-- Compose -->
+  <div class="compose">
+    <textarea id="compose-text" placeholder="Write something. 512 characters. It replaces your last post." maxlength="512"></textarea>
+    <div class="compose-meta">
+      <span class="char-count" id="char-count">0 / 512</span>
+      <div class="compose-actions">
+        <button id="post-btn">Post</button>
+      </div>
+    </div>
+    <div class="email-row">
+      <label><input type="checkbox" id="email-check"> email old post</label>
+      <input type="email" id="email-input" placeholder="address" style="display:none">
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline" id="timeline">
+    <div class="empty">No posts yet</div>
+  </div>
+
+  <!-- Time Jump -->
+  <div class="time-jump">
+    <label for="jump-time">Time jump</label>
+    <input type="datetime-local" id="jump-time" step="1">
+    <button class="secondary" id="jump-btn">Go</button>
+    <button class="secondary" id="jump-reset" style="display:none">Now</button>
+  </div>
+
+  <!-- Profile -->
+  <div class="profile-edit">
+    <h2>Your profile</h2>
+    <div class="profile-fields">
+      <div class="field-group">
+        <label for="edit-handle">Handle</label>
+        <input type="text" id="edit-handle" placeholder="handle">
+      </div>
+      <div class="field-group">
+        <label for="edit-display">Display name</label>
+        <input type="text" id="edit-display" placeholder="name">
+      </div>
+    </div>
+    <button class="secondary" id="save-profile">Save</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const token = sessionStorage.getItem('token');
+const currentUser = sessionStorage.getItem('username');
+if (!token) window.location.href = '/';
+
+const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+const likedSet = new Set();
+
+// --- Char counter ---
+$('compose-text').addEventListener('input', () => {
+  const len = $('compose-text').value.length;
+  $('char-count').textContent = len + ' / 512';
+  $('char-count').className = len > 480 ? 'char-count warn' : 'char-count';
+});
+
+// --- Email toggle ---
+$('email-check').addEventListener('change', () => {
+  $('email-input').style.display = $('email-check').checked ? '' : 'none';
+});
+
+// --- Post ---
+$('post-btn').addEventListener('click', async () => {
+  const text = $('compose-text').value;
+  if (!text) return;
+  $('post-btn').disabled = true;
+  const body = { text };
+  if ($('email-check').checked && $('email-input').value) {
+    body.email = $('email-input').value;
+  }
+  try {
+    await fetch('/api/post', { method: 'POST', headers, body: JSON.stringify(body) });
+    $('compose-text').value = '';
+    $('char-count').textContent = '0 / 512';
+    $('email-check').checked = false;
+    $('email-input').style.display = 'none';
+    $('email-input').value = '';
+    loadTimeline();
+  } finally {
+    $('post-btn').disabled = false;
+  }
+});
+
+// --- Font scaling ---
+function fontSize(charCount) {
+  // 0 chars → 2.5rem, 512 chars → 0.75rem, clamped
+  const size = 2.5 - (charCount / 512) * 1.75;
+  return Math.max(0.75, Math.min(2.5, size)) + 'rem';
+}
+
+// --- Relative time ---
+function relTime(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const sec = Math.floor(diff / 1000);
+  if (sec < 60) return sec + 's';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return min + 'm';
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return hr + 'h';
+  const d = Math.floor(hr / 24);
+  return d + 'd';
+}
+
+// --- Load timeline ---
+async function loadTimeline(before) {
+  let url = '/api/timeline';
+  if (before) url += '?before=' + encodeURIComponent(before);
+  const res = await fetch(url, { headers });
+  if (res.status === 401) { sessionStorage.clear(); window.location.href = '/'; return; }
+  const data = await res.json();
+  renderTimeline(data.posts || []);
+}
+
+function renderTimeline(posts) {
+  const tl = $('timeline');
+  if (!posts.length) {
+    tl.innerHTML = '<div class="empty">No posts yet</div>';
+    return;
+  }
+  tl.innerHTML = '';
+  posts.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'post';
+    const isOwn = p.username === currentUser;
+    const likeHtml = isOwn && p.like_count !== undefined
+      ? '<span class="like-count">' + p.like_count + ' \u2665</span>'
+      : '';
+
+    div.innerHTML =
+      '<div class="post-text" style="font-size:' + fontSize(p.char_count) + '">' + escHtml(p.post) + '</div>' +
+      '<div class="post-meta">' +
+        '<a href="/@' + escAttr(p.handle) + '">@' + escHtml(p.handle) + '</a>' +
+        '<span class="display-name">' + escHtml(p.display_name) + '</span>' +
+        likeHtml +
+        '<span class="timestamp">' + relTime(p.post_timestamp) + '</span>' +
+      '</div>' +
+      (isOwn ? '' : '<button class="heart-btn' + (likedSet.has(p.username) ? ' liked' : '') + '" data-user="' + escAttr(p.username) + '">\u2665</button>');
+    tl.appendChild(div);
+  });
+
+  // Heart click handlers
+  tl.querySelectorAll('.heart-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const user = btn.dataset.user;
+      await fetch('/api/like/' + user, { method: 'POST', headers });
+      likedSet.add(user);
+      btn.classList.add('liked');
+    });
+  });
+}
+
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function escAttr(s) { return s.replace(/[&"'<>]/g, c => ({'&':'&amp;','"':'&quot;',"'":'&#39;','<':'&lt;','>':'&gt;'}[c])); }
+
+// --- Time jump ---
+$('jump-btn').addEventListener('click', () => {
+  const v = $('jump-time').value;
+  if (!v) return;
+  const iso = new Date(v).toISOString();
+  loadTimeline(iso);
+  $('jump-reset').style.display = '';
+});
+
+$('jump-reset').addEventListener('click', () => {
+  $('jump-time').value = '';
+  $('jump-reset').style.display = 'none';
+  loadTimeline();
+});
+
+// --- Profile ---
+async function loadProfile() {
+  const res = await fetch('/api/me', { headers });
+  if (res.status === 401) { sessionStorage.clear(); window.location.href = '/'; return; }
+  const data = await res.json();
+  $('edit-handle').value = data.handle || '';
+  $('edit-display').value = data.display_name || '';
+  $('profile-link').textContent = '@' + (data.handle || data.username);
+  $('profile-link').href = '/@' + (data.handle || data.username);
+}
+
+$('save-profile').addEventListener('click', async () => {
+  $('save-profile').disabled = true;
+  const body = {};
+  if ($('edit-handle').value) body.handle = $('edit-handle').value;
+  if ($('edit-display').value) body.display_name = $('edit-display').value;
+  try {
+    await fetch('/api/profile', { method: 'PATCH', headers, body: JSON.stringify(body) });
+    await loadProfile();
+  } finally {
+    $('save-profile').disabled = false;
+  }
+});
+
+// --- Init ---
+loadTimeline();
+loadProfile();
+</script>
+</body>
+</html>

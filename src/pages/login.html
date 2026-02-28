@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --black: #0a0a0a;
+  --white: #fafafa;
+  --gray: #888;
+  --light: #e0e0e0;
+  --pink: #ff69b4;
+  --font: 'IBM Plex Mono', monospace;
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: var(--font);
+  background: var(--white);
+  color: var(--black);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  width: 100%;
+  max-width: 384px;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  margin-bottom: 8px;
+  line-height: 1;
+}
+
+.tagline {
+  font-size: 0.75rem;
+  color: var(--gray);
+  margin-bottom: 64px;
+  letter-spacing: 0.02em;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+label {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gray);
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  font-family: var(--font);
+  font-size: 1rem;
+  padding: 12px 0;
+  border: none;
+  border-bottom: 2px solid var(--black);
+  background: transparent;
+  color: var(--black);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+input:focus {
+  border-bottom-color: var(--pink);
+}
+
+input::placeholder {
+  color: var(--light);
+}
+
+.status {
+  font-size: 0.6875rem;
+  height: 1rem;
+  margin-top: 8px;
+  margin-bottom: 16px;
+  letter-spacing: 0.02em;
+  transition: color 0.15s;
+}
+
+.status.available { color: var(--gray); }
+.status.valid { color: var(--black); }
+.status.invalid { color: var(--pink); }
+.status.checking { color: var(--light); }
+
+button {
+  width: 100%;
+  font-family: var(--font);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 16px;
+  border: 2px solid var(--black);
+  background: var(--black);
+  color: var(--white);
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: all 0.15s;
+  margin-top: 16px;
+}
+
+button:hover:not(:disabled) {
+  background: var(--white);
+  color: var(--black);
+}
+
+button:disabled {
+  border-color: var(--light);
+  background: var(--light);
+  color: var(--gray);
+  cursor: not-allowed;
+}
+
+.footer {
+  margin-top: 64px;
+  font-size: 0.6875rem;
+  color: var(--light);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Gallery</h1>
+  <p class="tagline">One post. Overwritten.</p>
+
+  <div class="field">
+    <label for="username">Username</label>
+    <input type="text" id="username" placeholder="choose a name" autocomplete="off" spellcheck="false">
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <input type="password" id="password" placeholder="secret">
+  </div>
+
+  <div class="status" id="status">&nbsp;</div>
+
+  <button id="join" disabled>Join</button>
+
+  <p class="footer">512 characters &middot; 64 posts &middot; no algorithm</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let debounceTimer = null;
+let lastStatus = null;
+
+function debounce(fn, ms) {
+  return (...args) => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => fn(...args), ms);
+  };
+}
+
+const checkCredentials = debounce(async () => {
+  const u = $('username').value.trim();
+  const p = $('password').value;
+  const status = $('status');
+  const btn = $('join');
+
+  if (!u || !p) {
+    status.textContent = '\u00a0';
+    status.className = 'status';
+    btn.disabled = true;
+    lastStatus = null;
+    return;
+  }
+
+  status.textContent = 'checking\u2026';
+  status.className = 'status checking';
+
+  try {
+    const res = await fetch('/api/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p })
+    });
+    const data = await res.json();
+    lastStatus = data.status;
+
+    if (data.status === 'available') {
+      status.textContent = 'new account \u2014 join to create';
+      status.className = 'status available';
+      btn.disabled = false;
+    } else if (data.status === 'valid') {
+      status.textContent = 'welcome back';
+      status.className = 'status valid';
+      btn.disabled = false;
+    } else {
+      status.textContent = 'wrong password';
+      status.className = 'status invalid';
+      btn.disabled = true;
+    }
+  } catch {
+    status.textContent = '\u00a0';
+    status.className = 'status';
+    btn.disabled = true;
+  }
+}, 300);
+
+$('username').addEventListener('input', checkCredentials);
+$('password').addEventListener('input', checkCredentials);
+
+$('join').addEventListener('click', async () => {
+  const u = $('username').value.trim();
+  const p = $('password').value;
+  if (!u || !p) return;
+
+  $('join').disabled = true;
+  $('join').textContent = '\u2026';
+
+  try {
+    const res = await fetch('/api/join', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p })
+    });
+    const data = await res.json();
+    if (data.token) {
+      sessionStorage.setItem('token', data.token);
+      sessionStorage.setItem('username', u);
+      window.location.href = '/timeline';
+    } else {
+      $('status').textContent = data.error || 'error';
+      $('status').className = 'status invalid';
+      $('join').disabled = false;
+      $('join').textContent = 'Join';
+    }
+  } catch {
+    $('join').disabled = false;
+    $('join').textContent = 'Join';
+  }
+});
+
+// Enter key submits
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !$('join').disabled) $('join').click();
+});
+</script>
+</body>
+</html>

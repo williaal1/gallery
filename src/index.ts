@@ -1,3 +1,7 @@
+import LOGIN_HTML from "./pages/login.html";
+import TIMELINE_HTML from "./pages/timeline.html";
+import USER_HTML from "./pages/user.html";
+
 export interface Env {
   DB: D1Database;
   JWT_SECRET: string;
@@ -76,6 +80,23 @@ function json(data: unknown, status = 200): Response {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+function html(content: string, status = 200): Response {
+  return new Response(content, { status, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function fontSize(charCount: number): string {
+  const size = 2.5 - (charCount / 512) * 1.75;
+  return Math.max(0.75, Math.min(2.5, size)) + "rem";
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
 // --- Router ---
@@ -252,28 +273,35 @@ export default {
       const handle = path.slice(2);
       const user = await env.DB.prepare(
         "SELECT handle, display_name, bio, post, post_timestamp, created_at FROM users WHERE handle = ?"
-      ).bind(handle).first();
+      ).bind(handle).first<{ handle: string; display_name: string; bio: string; post: string; post_timestamp: string | null; created_at: string }>();
 
-      if (!user) return new Response("Not Found", { status: 404 });
+      if (!user) return html("<html><body style='font-family:monospace;padding:64px;text-align:center'><h1>404</h1><p>User not found</p></body></html>", 404);
 
-      // Placeholder HTML — will be replaced in Step 8 with full frontend
-      return new Response(`<html><body><h1>${user.display_name}</h1><p>@${user.handle}</p></body></html>`, {
-        headers: { "Content-Type": "text/html" },
-      });
+      const bioSection = user.bio
+        ? `<div class="bio">${esc(user.bio)}</div>`
+        : "";
+      const postSection = user.post
+        ? `<div class="current-post"><div class="post-text" style="font-size:${fontSize(user.post.length)}">${esc(user.post)}</div><p class="post-time">${user.post_timestamp ? formatDate(user.post_timestamp) : ""}</p></div>`
+        : `<p class="empty-post">No post yet</p>`;
+
+      const page = USER_HTML
+        .replace(/\{\{DISPLAY_NAME\}\}/g, esc(user.display_name))
+        .replace(/\{\{HANDLE\}\}/g, esc(user.handle))
+        .replace("{{BIO_SECTION}}", bioSection)
+        .replace("{{POST_SECTION}}", postSection)
+        .replace("{{CREATED_AT}}", formatDate(user.created_at));
+
+      return html(page);
     }
 
-    // GET / — serve join page (placeholder until Step 8)
+    // GET / — serve join page
     if (method === "GET" && path === "/") {
-      return new Response("<html><body><h1>Gallery</h1><p>Join page coming soon.</p></body></html>", {
-        headers: { "Content-Type": "text/html" },
-      });
+      return html(LOGIN_HTML);
     }
 
-    // GET /timeline — serve timeline page (placeholder until Step 8)
+    // GET /timeline — serve timeline page
     if (method === "GET" && path === "/timeline") {
-      return new Response("<html><body><h1>Timeline</h1></body></html>", {
-        headers: { "Content-Type": "text/html" },
-      });
+      return html(TIMELINE_HTML);
     }
 
     return new Response("Not Found", { status: 404 });
