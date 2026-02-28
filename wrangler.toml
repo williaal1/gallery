@@ -1,0 +1,8 @@
+name = "gallery"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gallery-db"
+database_id = "placeholder"
