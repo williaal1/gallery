@@ -10,4 +10,4 @@ fallthrough = true
 [[d1_databases]]
 binding = "DB"
 database_name = "gallery-db"
-database_id = "placeholder"
+database_id = "6a587fcb-7775-4283-a9c7-7b4ee7f70334"
